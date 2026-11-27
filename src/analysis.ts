@@ -21,6 +21,8 @@ export interface MoveAnalysis {
   evalBefore: number
   evalAfter: number
   bestSan?: string
+  /** UCI of engine best move, e.g. "e2e4" — used for arrows */
+  bestUci?: string
 }
 
 /** Convert centipawns (from side-to-move perspective) to win probability 0–1 */
@@ -63,7 +65,9 @@ export async function analyzeGame(
 
     const bestUci = await getBestMove(fenBefore, depth)
     let bestSan: string | undefined
+    let bestUciClean: string | undefined
     if (bestUci && bestUci !== '(none)') {
+      bestUciClean = bestUci
       try {
         const tmp = new Chess(fenBefore)
         const m = tmp.move({
@@ -97,10 +101,9 @@ export async function analyzeGame(
 
     let classification = classify(lossPct, isBest, isBook)
 
-    // Simple Brilliant heuristic: low loss + not book + material drop on board (rough)
-    // Full sacrifice detection needs more work; this is a placeholder.
-    if (lossPct < 1.5 && i > 8 && !isBook && isBest) {
-      // leave as Best / Excellent for now; real Brilliant needs SEE / material check
+    // Lightweight Brilliant heuristic placeholder (real sacrifice detection needs material/SEE)
+    if (!isBook && isBest && lossPct < 1.0 && i >= 8) {
+      // leave as Best for now
     }
 
     results.push({
@@ -111,6 +114,7 @@ export async function analyzeGame(
       evalBefore,
       evalAfter,
       bestSan,
+      bestUci: bestUciClean,
     })
 
     onProgress?.(i + 1, total)

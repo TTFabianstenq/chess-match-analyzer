@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { analyzeGame, type Classification, type MoveAnalysis } from './analysis'
@@ -12,9 +12,16 @@ const SAMPLE_PGN = `[Event "Sample"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O 9. h3 Nb8 10. d4 Nbd7 1-0`
 
+function parseHeaders(pgn: string): { white: string; black: string } {
+  const whiteMatch = pgn.match(/\[White\s+"([^"]*)"\]/i)
+  const blackMatch = pgn.match(/\[Black\s+"([^"]*)"\]/i)
+  const white = (whiteMatch?.[1] || '').trim() || 'Unknown'
+  const black = (blackMatch?.[1] || '').trim() || 'Unknown'
+  return { white, black }
+}
+
 export default function App() {
   const [pgnInput, setPgnInput] = useState('')
-  const [urlInput, setUrlInput] = useState('')
   const [status, setStatus] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [game, setGame] = useState<Chess | null>(null)
@@ -24,6 +31,8 @@ export default function App() {
   const [analyzing, setAnalyzing] = useState(false)
   const [progress, setProgress] = useState(0)
   const [orientation, setOrientation] = useState<'white' | 'black'>('white')
+  const [whiteName, setWhiteName] = useState('Unknown')
+  const [blackName, setBlackName] = useState('Unknown')
   const engineReady = useRef(false)
 
   const fen = useMemo(() => {
@@ -34,22 +43,47 @@ export default function App() {
     return g.fen()
   }, [game, history, currentPly])
 
+  const currentAnalysis = currentPly > 0 ? analyses[currentPly - 1] : undefined
+
+  /** Arrow for best move when current move is a Blunder (or Mistake) */
+  const customArrows = useMemo(() => {
+    if (!currentAnalysis) return []
+    const showArrow =
+      currentAnalysis.classification === 'Blunder' ||
+      currentAnalysis.classification === 'Mistake' ||
+      currentAnalysis.classification === 'Miss'
+    if (!showArrow || !currentAnalysis.bestUci) return []
+
+    const uci = currentAnalysis.bestUci
+    if (uci.length < 4) return []
+    const from = uci.slice(0, 2)
+    const to = uci.slice(2, 4)
+    // react-chessboard expects [from, to, color?]
+    return [[from, to, '#e74c3c']] as [string, string, string][]
+  }, [currentAnalysis])
+
   const loadPgn = useCallback((raw: string) => {
     setError(null)
     setStatus(null)
     setAnalyses([])
     try {
+      const headers = parseHeaders(raw)
+      setWhiteName(headers.white)
+      setBlackName(headers.black)
+
       const chess = new Chess()
       chess.loadPgn(raw.trim())
       const moves = chess.history()
       setGame(chess)
       setHistory(moves)
       setCurrentPly(moves.length)
-      setStatus(`Loaded ${moves.length} moves`)
+      setStatus(`Loaded ${moves.length} moves · ${headers.white} vs ${headers.black}`)
     } catch (e: any) {
       setError(e?.message || 'Invalid PGN')
       setGame(null)
       setHistory([])
+      setWhiteName('Unknown')
+      setBlackName('Unknown')
     }
   }, [])
 
@@ -58,12 +92,6 @@ export default function App() {
     const reader = new FileReader()
     reader.onload = () => loadPgn(String(reader.result || ''))
     reader.readAsText(file)
-  }
-
-  const tryChessComUrl = async () => {
-    setError(null)
-    setStatus('Chess.com single-game fetch is limited by CORS. Best path: Share → Download PGN, then paste or upload.')
-    // Optional: try public archive if user pastes a username later. For now be honest.
   }
 
   const runAnalysis = async () => {
@@ -117,36 +145,28 @@ export default function App() {
     return empty
   }, [analyses])
 
+  // Names relative to board orientation
+  const topName = orientation === 'white' ? blackName : whiteName
+  const bottomName = orientation === 'white' ? whiteName : blackName
+  const topColor = orientation === 'white' ? 'Black' : 'White'
+  const bottomColor = orientation === 'white' ? 'White' : 'Black'
+
   return (
     <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.25rem' }}>
       <header style={{ marginBottom: '1.5rem' }}>
         <h1 style={{ margin: 0, fontSize: '1.6rem' }}>Chess Match Analyzer</h1>
         <p style={{ margin: '0.35rem 0 0', opacity: 0.7, fontSize: '0.95rem' }}>
-          Paste PGN, upload .pgn, or drop a Chess.com link (PGN preferred). Analysis runs fully in your browser with Stockfish 19.
+          Paste PGN or upload a .pgn file. Analysis runs fully in your browser with Stockfish 19.
         </p>
       </header>
 
       <section style={{ display: 'grid', gap: '0.75rem', marginBottom: '1.25rem' }}>
         <div>
-          <label style={{ fontSize: '0.85rem', opacity: 0.8 }}>Chess.com / Lichess game URL</label>
-          <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-            <input
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              placeholder="https://www.chess.com/game/live/..."
-            />
-            <button type="button" className="secondary" onClick={tryChessComUrl}>
-              Load
-            </button>
-          </div>
-        </div>
-
-        <div>
           <label style={{ fontSize: '0.85rem', opacity: 0.8 }}>Paste PGN</label>
           <textarea
             value={pgnInput}
             onChange={(e) => setPgnInput(e.target.value)}
-            placeholder="Paste full PGN here…"
+            placeholder="Paste full PGN here… (include [White] and [Black] headers if available)"
             style={{ marginTop: 4 }}
           />
           <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
@@ -183,12 +203,84 @@ export default function App() {
       {game && (
         <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 480px) 1fr', gap: '1.5rem', alignItems: 'start' }}>
           <div>
-            <Chessboard
-              position={fen}
-              boardOrientation={orientation}
-              arePiecesDraggable={false}
-              customBoardStyle={{ borderRadius: 6, boxShadow: '0 4px 20px rgba(0,0,0,0.4)' }}
-            />
+            {/* Top player name */}
+            <div style={{ marginBottom: 6, fontSize: '0.95rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span>
+                <span style={{ opacity: 0.55, fontSize: '0.8rem', marginRight: 6 }}>{topColor}</span>
+                <strong>{topName}</strong>
+              </span>
+            </div>
+
+            <div style={{ position: 'relative' }}>
+              <Chessboard
+                position={fen}
+                boardOrientation={orientation}
+                arePiecesDraggable={false}
+                customArrows={customArrows}
+                customBoardStyle={{ borderRadius: 6, boxShadow: '0 4px 20px rgba(0,0,0,0.4)' }}
+              />
+
+              {/* Classification badge overlaid on the board */}
+              {currentAnalysis && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: 10,
+                    left: 10,
+                    background: colorFor(currentAnalysis.classification) + 'ee',
+                    color: '#111',
+                    fontWeight: 800,
+                    fontSize: '0.85rem',
+                    padding: '4px 10px',
+                    borderRadius: 6,
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.45)',
+                    pointerEvents: 'none',
+                    letterSpacing: '0.02em',
+                  }}
+                >
+                  {currentAnalysis.classification}
+                  {shortLabel(currentAnalysis.classification) && (
+                    <span style={{ marginLeft: 6, opacity: 0.9 }}>
+                      {shortLabel(currentAnalysis.classification)}
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {/* Best-move hint when blunder/mistake */}
+              {currentAnalysis &&
+                (currentAnalysis.classification === 'Blunder' ||
+                  currentAnalysis.classification === 'Mistake' ||
+                  currentAnalysis.classification === 'Miss') &&
+                currentAnalysis.bestSan && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      bottom: 10,
+                      left: 10,
+                      right: 10,
+                      background: 'rgba(0,0,0,0.75)',
+                      color: '#fca5a5',
+                      fontSize: '0.8rem',
+                      padding: '6px 10px',
+                      borderRadius: 6,
+                      pointerEvents: 'none',
+                    }}
+                  >
+                    Best was <strong style={{ color: '#fff' }}>{currentAnalysis.bestSan}</strong>
+                    {customArrows.length > 0 && ' (red arrow)'}
+                  </div>
+                )}
+            </div>
+
+            {/* Bottom player name */}
+            <div style={{ marginTop: 6, fontSize: '0.95rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+              <span>
+                <span style={{ opacity: 0.55, fontSize: '0.8rem', marginRight: 6 }}>{bottomColor}</span>
+                <strong>{bottomName}</strong>
+              </span>
+            </div>
+
             <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
               <button type="button" className="secondary" onClick={() => setCurrentPly(0)} disabled={currentPly === 0}>
                 Start
@@ -233,7 +325,10 @@ export default function App() {
                         border: a ? `1px solid ${colorFor(a.classification)}` : '1px solid transparent',
                       }}
                     >
-                      <span style={{ opacity: 0.6 }}>{Math.floor(i / 2) + 1}{i % 2 === 0 ? '.' : '...'}</span>{' '}
+                      <span style={{ opacity: 0.6 }}>
+                        {Math.floor(i / 2) + 1}
+                        {i % 2 === 0 ? '.' : '...'}
+                      </span>{' '}
                       {san}
                       {a && (
                         <span style={{ float: 'right', fontSize: '0.75rem', color: colorFor(a.classification) }}>
@@ -246,17 +341,20 @@ export default function App() {
               </div>
             </div>
 
-            {analyses[currentPly - 1] && (
+            {currentAnalysis && (
               <div style={{ background: '#1a1a1a', borderRadius: 8, padding: '0.75rem 1rem' }}>
                 <div style={{ fontWeight: 600 }}>Current move</div>
                 <div style={{ marginTop: 6 }}>
-                  <strong style={{ color: colorFor(analyses[currentPly - 1].classification) }}>
-                    {analyses[currentPly - 1].classification}
+                  <strong style={{ color: colorFor(currentAnalysis.classification) }}>
+                    {currentAnalysis.classification}
                   </strong>
                   {' · '}
-                  loss {analyses[currentPly - 1].lossPct.toFixed(1)}% win chance
-                  {analyses[currentPly - 1].bestSan && (
-                    <span> · best was {analyses[currentPly - 1].bestSan}</span>
+                  loss {currentAnalysis.lossPct.toFixed(1)}% win chance
+                  {currentAnalysis.bestSan && (
+                    <span>
+                      {' '}
+                      · best was <strong>{currentAnalysis.bestSan}</strong>
+                    </span>
                   )}
                 </div>
               </div>

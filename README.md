@@ -5,7 +5,10 @@ Client-side chess game analyzer.
 - Paste PGN or upload a `.pgn` file
 - Board + move navigation
 - Full-game Stockfish analysis
-- Move classifications (Brilliant / Great / Book / Best / Excellent / Good / Inaccuracy / Mistake / Miss / Blunder) with a stats panel matching the Chess.com-style report
+- Move classifications (Brilliant / Great / Book / Best / Excellent / Good / Inaccuracy / Mistake / Miss / Blunder)
+- Player names from PGN headers (`[White]` / `[Black]`), falls back to **Unknown**
+- Classification badge on the board for the current move
+- Red arrow showing the engine's best move when the played move is a Blunder / Mistake / Miss
 
 ## Add Stockfish 19 (required)
 
@@ -24,10 +27,10 @@ public/stockfish/stockfish-19-lite-single.wasm
 
 The engine runs entirely in the browser (Web Worker). No game data is sent to a server.
 
-## Chess.com links
+## Chess.com / Lichess links
 
-Chess.com does not expose a simple CORS-friendly single-game PGN endpoint.  
-**Recommended:** on Chess.com open the game → Share → Download PGN → paste or upload here.
+Direct URL loading was removed — Chess.com (and most sites) block CORS for single-game PGN endpoints.  
+**Use:** open the game → Share / Download PGN → paste or upload here.
 
 ## Dev
 
@@ -38,7 +41,7 @@ npm run dev
 
 ## Deploy (Vercel)
 
-Already set up to deploy from this repo. After you push the Stockfish files, Vercel will rebuild automatically.
+Push to the connected repo; Vercel rebuilds automatically once Stockfish files are present.
 
 ## Classification notes
 

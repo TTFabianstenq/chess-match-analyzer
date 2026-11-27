@@ -54,15 +54,14 @@ export function ClassificationPanel({ counts }: { counts: Record<Classification,
       }}
     >
       {ORDER.map((label) => (
-        <>
-          <div key={`${label}-name`} style={{ color: COLORS[label], fontWeight: 600 }}>
+        <div key={label} style={{ display: 'contents' }}>
+          <div style={{ color: COLORS[label], fontWeight: 600 }}>
             {label}
           </div>
-          <div key={`${label}-count`} style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
             {counts[label]}
           </div>
           <div
-            key={`${label}-icon`}
             style={{
               width: 28,
               height: 28,
@@ -78,7 +77,7 @@ export function ClassificationPanel({ counts }: { counts: Record<Classification,
           >
             {ICONS[label]}
           </div>
-        </>
+        </div>
       ))}
     </div>
   )
