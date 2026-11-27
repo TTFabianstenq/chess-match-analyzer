@@ -42,8 +42,6 @@ body {
   min-height: 100vh;
 }
 
-/* ── Layout ─────────────────────────────────────────── */
-
 .app {
   max-width: 1180px;
   margin: 0 auto;
@@ -97,8 +95,6 @@ body {
   box-shadow: 0 0 8px var(--success);
 }
 
-/* ── Cards ──────────────────────────────────────────── */
-
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -115,8 +111,6 @@ body {
   color: var(--text-muted);
   margin-bottom: 0.75rem;
 }
-
-/* ── Load section ───────────────────────────────────── */
 
 .load-section {
   margin-bottom: 1.5rem;
@@ -152,8 +146,6 @@ body {
   margin-top: 0.75rem;
   flex-wrap: wrap;
 }
-
-/* ── Buttons ────────────────────────────────────────── */
 
 .btn {
   display: inline-flex;
@@ -233,8 +225,6 @@ body {
   cursor: pointer;
 }
 
-/* ── Status / Error ─────────────────────────────────── */
-
 .alert {
   padding: 0.75rem 1rem;
   border-radius: var(--radius-sm);
@@ -273,8 +263,6 @@ body {
   transition: width 0.2s;
 }
 
-/* ── Main analysis grid ─────────────────────────────── */
-
 .analysis-grid {
   display: grid;
   grid-template-columns: minmax(280px, 460px) 1fr;
@@ -287,8 +275,6 @@ body {
     grid-template-columns: 1fr;
   }
 }
-
-/* ── Board column ───────────────────────────────────── */
 
 .board-column {
   display: flex;
@@ -355,7 +341,6 @@ body {
   background: #0d1117;
 }
 
-/* Classification badge on board */
 .class-badge {
   position: absolute;
   top: 12px;
@@ -394,7 +379,6 @@ body {
   color: #fff;
 }
 
-/* Controls under board */
 .board-controls {
   display: flex;
   gap: 0.4rem;
@@ -408,8 +392,6 @@ body {
   padding: 0.5rem 0.6rem;
 }
 
-/* ── Side panel ─────────────────────────────────────── */
-
 .side-panel {
   display: flex;
   flex-direction: column;
@@ -417,16 +399,34 @@ body {
   min-width: 0;
 }
 
-/* Classification stats */
-.class-grid {
+.class-grid-by-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.class-header-row,
+.class-data-row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.3rem 0.75rem;
+  grid-template-columns: 1fr 72px 72px;
+  gap: 0.35rem 0.5rem;
   align-items: center;
 }
 
-.class-row {
-  display: contents;
+.class-header-row {
+  margin-bottom: 0.35rem;
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.class-header-side {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .class-label {
@@ -453,11 +453,42 @@ body {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: 0.9rem;
-  text-align: right;
+  text-align: center;
   color: var(--text-muted);
 }
 
-/* Moves list */
+.accuracy-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.accuracy-card {
+  background: var(--bg-elevated);
+  border-radius: 8px;
+  padding: 0.65rem 0.75rem;
+  text-align: center;
+}
+
+.accuracy-card .acc-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.accuracy-card .acc-value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
 .moves-list {
   max-height: 340px;
   overflow-y: auto;
@@ -515,7 +546,6 @@ body {
   margin-left: auto;
 }
 
-/* Current move detail */
 .current-detail {
   display: flex;
   flex-direction: column;
@@ -536,7 +566,6 @@ body {
   color: var(--text);
 }
 
-/* Empty state when no game */
 .empty-hint {
   text-align: center;
   padding: 2.5rem 1.5rem;
