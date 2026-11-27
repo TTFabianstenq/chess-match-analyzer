@@ -43,14 +43,14 @@ export function ClassificationPanel({ counts }: { counts: Record<Classification,
   const total = Object.values(counts).reduce((a, b) => a + b, 0)
 
   return (
-    <div className="card">
-      <div className="card-title">Move quality{total > 0 ? ` · ${total} moves` : ''}</div>
-      <div className="class-grid">
+    <div className='card'>
+      <div className='card-title'>Move quality{total > 0 ? ` · ${total} moves` : ''}</div>
+      <div className='class-grid'>
         {ORDER.map((label) => (
-          <div key={label} className="class-row">
-            <div className="class-label" style={{ color: COLORS[label] }}>
+          <div key={label} className='class-row'>
+            <div className='class-label' style={{ color: COLORS[label] }}>
               <div
-                className="class-icon"
+                className='class-icon'
                 style={{
                   background: COLORS[label] + '28',
                   color: COLORS[label],
@@ -60,7 +60,7 @@ export function ClassificationPanel({ counts }: { counts: Record<Classification,
               </div>
               {label}
             </div>
-            <div className="class-count">{counts[label]}</div>
+            <div className='class-count'>{counts[label]}</div>
           </div>
         ))}
       </div>
