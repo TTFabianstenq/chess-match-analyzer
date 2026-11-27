@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Chess } from 'chess.js'
 import { Chessboard } from 'react-chessboard'
 import { analyzeGame, type Classification, type MoveAnalysis } from './analysis'
@@ -34,6 +34,31 @@ export default function App() {
   const [whiteName, setWhiteName] = useState('Unknown')
   const [blackName, setBlackName] = useState('Unknown')
   const engineReady = useRef(false)
+
+  // Arrow keys: Left = previous move, Right = next move
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Don't hijack when typing in textarea/input
+      const tag = (e.target as HTMLElement)?.tagName
+      if (tag === 'TEXTAREA' || tag === 'INPUT') return
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault()
+        setCurrentPly((p) => Math.max(0, p - 1))
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault()
+        setCurrentPly((p) => Math.min(history.length, p + 1))
+      } else if (e.key === 'ArrowUp' || e.key === 'Home') {
+        e.preventDefault()
+        setCurrentPly(0)
+      } else if (e.key === 'ArrowDown' || e.key === 'End') {
+        e.preventDefault()
+        setCurrentPly(history.length)
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [history.length])
 
   const fen = useMemo(() => {
     if (!game) return 'start'
