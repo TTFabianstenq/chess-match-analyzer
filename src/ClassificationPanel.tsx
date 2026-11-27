@@ -18,7 +18,7 @@ const ICONS: Record<Classification, string> = {
   Great: '!',
   Book: '📖',
   Best: '★',
-  Excellent: '👍',
+  Excellent: '✓',
   Good: '✓',
   Inaccuracy: '?!',
   Mistake: '?',
@@ -40,45 +40,30 @@ const COLORS: Record<Classification, string> = {
 }
 
 export function ClassificationPanel({ counts }: { counts: Record<Classification, number> }) {
+  const total = Object.values(counts).reduce((a, b) => a + b, 0)
+
   return (
-    <div
-      style={{
-        background: '#1a1a1a',
-        borderRadius: 8,
-        padding: '0.85rem 1rem',
-        display: 'grid',
-        gridTemplateColumns: '1fr auto auto',
-        gap: '0.35rem 0.75rem',
-        alignItems: 'center',
-        fontSize: '0.92rem',
-      }}
-    >
-      {ORDER.map((label) => (
-        <div key={label} style={{ display: 'contents' }}>
-          <div style={{ color: COLORS[label], fontWeight: 600 }}>
-            {label}
+    <div className="card">
+      <div className="card-title">Move quality{total > 0 ? ` · ${total} moves` : ''}</div>
+      <div className="class-grid">
+        {ORDER.map((label) => (
+          <div key={label} className="class-row">
+            <div className="class-label" style={{ color: COLORS[label] }}>
+              <div
+                className="class-icon"
+                style={{
+                  background: COLORS[label] + '28',
+                  color: COLORS[label],
+                }}
+              >
+                {ICONS[label]}
+              </div>
+              {label}
+            </div>
+            <div className="class-count">{counts[label]}</div>
           </div>
-          <div style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
-            {counts[label]}
-          </div>
-          <div
-            style={{
-              width: 28,
-              height: 28,
-              borderRadius: '50%',
-              background: COLORS[label] + '33',
-              color: COLORS[label],
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-            }}
-          >
-            {ICONS[label]}
-          </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   )
 }
