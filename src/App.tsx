@@ -45,7 +45,6 @@ export default function App() {
 
   const currentAnalysis = currentPly > 0 ? analyses[currentPly - 1] : undefined
 
-  /** Arrow for best move when current move is a Blunder (or Mistake) */
   const customArrows = useMemo(() => {
     if (!currentAnalysis) return []
     const showArrow =
@@ -58,7 +57,6 @@ export default function App() {
     if (uci.length < 4) return []
     const from = uci.slice(0, 2)
     const to = uci.slice(2, 4)
-    // react-chessboard expects [from, to, color?]
     return [[from, to, '#e74c3c']] as [string, string, string][]
   }, [currentAnalysis])
 
@@ -145,170 +143,181 @@ export default function App() {
     return empty
   }, [analyses])
 
-  // Names relative to board orientation
   const topName = orientation === 'white' ? blackName : whiteName
   const bottomName = orientation === 'white' ? whiteName : blackName
-  const topColor = orientation === 'white' ? 'Black' : 'White'
-  const bottomColor = orientation === 'white' ? 'White' : 'Black'
+  const topIsWhite = orientation === 'black'
+  const bottomIsWhite = orientation === 'white'
 
   return (
-    <div style={{ maxWidth: 1100, margin: '0 auto', padding: '1.25rem' }}>
-      <header style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ margin: 0, fontSize: '1.6rem' }}>Chess Match Analyzer</h1>
-        <p style={{ margin: '0.35rem 0 0', opacity: 0.7, fontSize: '0.95rem' }}>
-          Paste PGN or upload a .pgn file. Analysis runs fully in your browser with Stockfish 19.
-        </p>
+    <div className="app">
+      <header className="app-header">
+        <div>
+          <h1>Chess Match Analyzer</h1>
+          <p>Paste a PGN or upload a file. Full Stockfish analysis runs in your browser.</p>
+        </div>
+        <div className="badge-engine">
+          <span />
+          Stockfish 19
+        </div>
       </header>
 
-      <section style={{ display: 'grid', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        <div>
-          <label style={{ fontSize: '0.85rem', opacity: 0.8 }}>Paste PGN</label>
-          <textarea
-            value={pgnInput}
-            onChange={(e) => setPgnInput(e.target.value)}
-            placeholder="Paste full PGN here… (include [White] and [Black] headers if available)"
-            style={{ marginTop: 4 }}
-          />
-          <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
-            <button type="button" onClick={() => loadPgn(pgnInput)}>
-              Load PGN
-            </button>
-            <button type="button" className="secondary" onClick={() => loadPgn(SAMPLE_PGN)}>
-              Sample game
-            </button>
-            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-              <span className="secondary" style={{ padding: '0.5rem 1rem', borderRadius: 6, background: '#333' }}>
-                Upload .pgn
-              </span>
-              <input
-                type="file"
-                accept=".pgn,text/plain"
-                style={{ display: 'none' }}
-                onChange={(e) => onFile(e.target.files?.[0] || null)}
-              />
-            </label>
-          </div>
+      <section className="card load-section">
+        <div className="card-title">Load game</div>
+        <textarea
+          value={pgnInput}
+          onChange={(e) => setPgnInput(e.target.value)}
+          placeholder="Paste full PGN here… Include [White] and [Black] headers if available"
+        />
+        <div className="load-actions">
+          <button type="button" className="btn btn-primary" onClick={() => loadPgn(pgnInput)}>
+            Load PGN
+          </button>
+          <button type="button" className="btn btn-secondary" onClick={() => loadPgn(SAMPLE_PGN)}>
+            Sample game
+          </button>
+          <label className="btn btn-secondary btn-file">
+            Upload .pgn
+            <input
+              type="file"
+              accept=".pgn,text/plain"
+              onChange={(e) => onFile(e.target.files?.[0] || null)}
+            />
+          </label>
         </div>
       </section>
 
-      {error && (
-        <div style={{ background: '#3b1212', border: '1px solid #7f1d1d', padding: '0.75rem 1rem', borderRadius: 8, marginBottom: 12 }}>
-          {error}
+      {error && <div className="alert alert-error">{error}</div>}
+
+      {status && (
+        <div className="alert alert-status">
+          <span>{status}</span>
+          {analyzing && (
+            <div className="progress-bar">
+              <div style={{ width: `${progress}%` }} />
+            </div>
+          )}
         </div>
       )}
-      {status && (
-        <div style={{ opacity: 0.85, marginBottom: 12, fontSize: '0.9rem' }}>{status}</div>
+
+      {!game && !error && (
+        <div className="card empty-hint">
+          Load a PGN to open the board and run analysis.
+        </div>
       )}
 
       {game && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 480px) 1fr', gap: '1.5rem', alignItems: 'start' }}>
-          <div>
-            {/* Top player name */}
-            <div style={{ marginBottom: 6, fontSize: '0.95rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span>
-                <span style={{ opacity: 0.55, fontSize: '0.8rem', marginRight: 6 }}>{topColor}</span>
-                <strong>{topName}</strong>
-              </span>
+        <div className="analysis-grid">
+          <div className="board-column">
+            <div className="player-bar top">
+              <div className={`player-dot ${topIsWhite ? 'white' : 'black'}`} />
+              <span className="player-name">{topName}</span>
+              <span className="player-side">{topIsWhite ? 'White' : 'Black'}</span>
             </div>
 
-            <div style={{ position: 'relative' }}>
+            <div className="board-wrap">
               <Chessboard
                 position={fen}
                 boardOrientation={orientation}
                 arePiecesDraggable={false}
                 customArrows={customArrows}
-                customBoardStyle={{ borderRadius: 6, boxShadow: '0 4px 20px rgba(0,0,0,0.4)' }}
+                customBoardStyle={{
+                  borderRadius: 0,
+                  boxShadow: 'none',
+                }}
               />
 
-              {/* Classification badge overlaid on the board */}
               {currentAnalysis && (
                 <div
-                  style={{
-                    position: 'absolute',
-                    top: 10,
-                    left: 10,
-                    background: colorFor(currentAnalysis.classification) + 'ee',
-                    color: '#111',
-                    fontWeight: 800,
-                    fontSize: '0.85rem',
-                    padding: '4px 10px',
-                    borderRadius: 6,
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.45)',
-                    pointerEvents: 'none',
-                    letterSpacing: '0.02em',
-                  }}
+                  className="class-badge"
+                  style={{ background: colorFor(currentAnalysis.classification) }}
                 >
                   {currentAnalysis.classification}
                   {shortLabel(currentAnalysis.classification) && (
-                    <span style={{ marginLeft: 6, opacity: 0.9 }}>
-                      {shortLabel(currentAnalysis.classification)}
-                    </span>
+                    <span>{shortLabel(currentAnalysis.classification)}</span>
                   )}
                 </div>
               )}
 
-              {/* Best-move hint when blunder/mistake */}
               {currentAnalysis &&
                 (currentAnalysis.classification === 'Blunder' ||
                   currentAnalysis.classification === 'Mistake' ||
                   currentAnalysis.classification === 'Miss') &&
                 currentAnalysis.bestSan && (
-                  <div
-                    style={{
-                      position: 'absolute',
-                      bottom: 10,
-                      left: 10,
-                      right: 10,
-                      background: 'rgba(0,0,0,0.75)',
-                      color: '#fca5a5',
-                      fontSize: '0.8rem',
-                      padding: '6px 10px',
-                      borderRadius: 6,
-                      pointerEvents: 'none',
-                    }}
-                  >
-                    Best was <strong style={{ color: '#fff' }}>{currentAnalysis.bestSan}</strong>
-                    {customArrows.length > 0 && ' (red arrow)'}
+                  <div className="best-hint">
+                    Best was <strong>{currentAnalysis.bestSan}</strong>
+                    {customArrows.length > 0 && ' · red arrow'}
                   </div>
                 )}
             </div>
 
-            {/* Bottom player name */}
-            <div style={{ marginTop: 6, fontSize: '0.95rem', display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <span>
-                <span style={{ opacity: 0.55, fontSize: '0.8rem', marginRight: 6 }}>{bottomColor}</span>
-                <strong>{bottomName}</strong>
-              </span>
+            <div className="player-bar bottom">
+              <div className={`player-dot ${bottomIsWhite ? 'white' : 'black'}`} />
+              <span className="player-name">{bottomName}</span>
+              <span className="player-side">{bottomIsWhite ? 'White' : 'Black'}</span>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-              <button type="button" className="secondary" onClick={() => setCurrentPly(0)} disabled={currentPly === 0}>
-                Start
+            <div className="board-controls">
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setCurrentPly(0)}
+                disabled={currentPly === 0}
+                title="Start"
+              >
+                ⏮
               </button>
-              <button type="button" className="secondary" onClick={() => setCurrentPly((p) => Math.max(0, p - 1))} disabled={currentPly === 0}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setCurrentPly((p) => Math.max(0, p - 1))}
+                disabled={currentPly === 0}
+                title="Previous"
+              >
                 ←
               </button>
-              <button type="button" className="secondary" onClick={() => setCurrentPly((p) => Math.min(history.length, p + 1))} disabled={currentPly >= history.length}>
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setCurrentPly((p) => Math.min(history.length, p + 1))}
+                disabled={currentPly >= history.length}
+                title="Next"
+              >
                 →
               </button>
-              <button type="button" className="secondary" onClick={() => setCurrentPly(history.length)} disabled={currentPly >= history.length}>
-                End
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setCurrentPly(history.length)}
+                disabled={currentPly >= history.length}
+                title="End"
+              >
+                ⏭
               </button>
-              <button type="button" className="secondary" onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}>
-                Flip
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+                title="Flip board"
+              >
+                ↺ Flip
               </button>
-              <button type="button" onClick={runAnalysis} disabled={analyzing}>
-                {analyzing ? `Analyzing ${progress}%` : 'Analyze game'}
+              <button
+                type="button"
+                className="btn btn-analyze"
+                onClick={runAnalysis}
+                disabled={analyzing}
+              >
+                {analyzing ? `${progress}%` : 'Analyze'}
               </button>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div className="side-panel">
             <ClassificationPanel counts={counts} />
 
-            <div style={{ background: '#1a1a1a', borderRadius: 8, padding: '0.75rem 1rem', maxHeight: 360, overflow: 'auto' }}>
-              <div style={{ fontWeight: 600, marginBottom: 8 }}>Moves</div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: 4 }}>
+            <div className="card">
+              <div className="card-title">Moves</div>
+              <div className="moves-list">
                 {history.map((san, i) => {
                   const a = analyses[i]
                   const active = i === currentPly - 1
@@ -316,22 +325,24 @@ export default function App() {
                     <button
                       key={i}
                       type="button"
+                      className={`move-btn${active ? ' active' : ''}`}
                       onClick={() => setCurrentPly(i + 1)}
-                      style={{
-                        background: active ? '#2563eb' : '#252525',
-                        fontSize: '0.85rem',
-                        padding: '0.35rem 0.4rem',
-                        textAlign: 'left',
-                        border: a ? `1px solid ${colorFor(a.classification)}` : '1px solid transparent',
-                      }}
+                      style={
+                        a && !active
+                          ? { borderColor: colorFor(a.classification) + '66' }
+                          : undefined
+                      }
                     >
-                      <span style={{ opacity: 0.6 }}>
+                      <span className="move-num">
                         {Math.floor(i / 2) + 1}
                         {i % 2 === 0 ? '.' : '...'}
-                      </span>{' '}
-                      {san}
+                      </span>
+                      <span className="move-san">{san}</span>
                       {a && (
-                        <span style={{ float: 'right', fontSize: '0.75rem', color: colorFor(a.classification) }}>
+                        <span
+                          className="move-class"
+                          style={{ color: active ? '#fff' : colorFor(a.classification) }}
+                        >
                           {shortLabel(a.classification)}
                         </span>
                       )}
@@ -342,20 +353,29 @@ export default function App() {
             </div>
 
             {currentAnalysis && (
-              <div style={{ background: '#1a1a1a', borderRadius: 8, padding: '0.75rem 1rem' }}>
-                <div style={{ fontWeight: 600 }}>Current move</div>
-                <div style={{ marginTop: 6 }}>
-                  <strong style={{ color: colorFor(currentAnalysis.classification) }}>
+              <div className="card">
+                <div className="card-title">Current move</div>
+                <div className="current-detail">
+                  <div
+                    className="current-class"
+                    style={{ color: colorFor(currentAnalysis.classification) }}
+                  >
                     {currentAnalysis.classification}
-                  </strong>
-                  {' · '}
-                  loss {currentAnalysis.lossPct.toFixed(1)}% win chance
-                  {currentAnalysis.bestSan && (
-                    <span>
-                      {' '}
-                      · best was <strong>{currentAnalysis.bestSan}</strong>
-                    </span>
-                  )}
+                    {shortLabel(currentAnalysis.classification) && (
+                      <span style={{ marginLeft: 8, opacity: 0.85 }}>
+                        {shortLabel(currentAnalysis.classification)}
+                      </span>
+                    )}
+                  </div>
+                  <div className="current-meta">
+                    Loss of {currentAnalysis.lossPct.toFixed(1)}% win chance
+                    {currentAnalysis.bestSan && (
+                      <>
+                        {' · '}
+                        best was <strong>{currentAnalysis.bestSan}</strong>
+                      </>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
