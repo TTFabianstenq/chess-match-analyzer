@@ -35,10 +35,8 @@ export default function App() {
   const [blackName, setBlackName] = useState('Unknown')
   const engineReady = useRef(false)
 
-  // Arrow keys: Left = previous move, Right = next move
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Don't hijack when typing in textarea/input
       const tag = (e.target as HTMLElement)?.tagName
       if (tag === 'TEXTAREA' || tag === 'INPUT') return
 
@@ -149,8 +147,8 @@ export default function App() {
     }
   }
 
-  const counts = useMemo(() => {
-    const empty: Record<Classification, number> = {
+  const { whiteCounts, blackCounts } = useMemo(() => {
+    const empty = (): Record<Classification, number> => ({
       Brilliant: 0,
       Great: 0,
       Book: 0,
@@ -161,11 +159,14 @@ export default function App() {
       Mistake: 0,
       Miss: 0,
       Blunder: 0,
-    }
+    })
+    const white = empty()
+    const black = empty()
     for (const a of analyses) {
-      empty[a.classification]++
+      if (a.ply % 2 === 0) white[a.classification]++
+      else black[a.classification]++
     }
-    return empty
+    return { whiteCounts: white, blackCounts: black }
   }, [analyses])
 
   const topName = orientation === 'white' ? blackName : whiteName
@@ -282,63 +283,24 @@ export default function App() {
             </div>
 
             <div className='board-controls'>
-              <button
-                type='button'
-                className='btn btn-ghost'
-                onClick={() => setCurrentPly(0)}
-                disabled={currentPly === 0}
-                title='Start'
-              >
-                ⏮
-              </button>
-              <button
-                type='button'
-                className='btn btn-ghost'
-                onClick={() => setCurrentPly((p) => Math.max(0, p - 1))}
-                disabled={currentPly === 0}
-                title='Previous'
-              >
-                ←
-              </button>
-              <button
-                type='button'
-                className='btn btn-ghost'
-                onClick={() => setCurrentPly((p) => Math.min(history.length, p + 1))}
-                disabled={currentPly >= history.length}
-                title='Next'
-              >
-                →
-              </button>
-              <button
-                type='button'
-                className='btn btn-ghost'
-                onClick={() => setCurrentPly(history.length)}
-                disabled={currentPly >= history.length}
-                title='End'
-              >
-                ⏭
-              </button>
-              <button
-                type='button'
-                className='btn btn-ghost'
-                onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
-                title='Flip board'
-              >
-                ↺ Flip
-              </button>
-              <button
-                type='button'
-                className='btn btn-analyze'
-                onClick={runAnalysis}
-                disabled={analyzing}
-              >
+              <button type='button' className='btn btn-ghost' onClick={() => setCurrentPly(0)} disabled={currentPly === 0} title='Start'>⏮</button>
+              <button type='button' className='btn btn-ghost' onClick={() => setCurrentPly((p) => Math.max(0, p - 1))} disabled={currentPly === 0} title='Previous'>←</button>
+              <button type='button' className='btn btn-ghost' onClick={() => setCurrentPly((p) => Math.min(history.length, p + 1))} disabled={currentPly >= history.length} title='Next'>→</button>
+              <button type='button' className='btn btn-ghost' onClick={() => setCurrentPly(history.length)} disabled={currentPly >= history.length} title='End'>⏭</button>
+              <button type='button' className='btn btn-ghost' onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))} title='Flip board'>↺ Flip</button>
+              <button type='button' className='btn btn-analyze' onClick={runAnalysis} disabled={analyzing}>
                 {analyzing ? `${progress}%` : 'Analyze'}
               </button>
             </div>
           </div>
 
           <div className='side-panel'>
-            <ClassificationPanel counts={counts} />
+            <ClassificationPanel
+              white={whiteCounts}
+              black={blackCounts}
+              whiteName={whiteName}
+              blackName={blackName}
+            />
 
             <div className='card'>
               <div className='card-title'>Moves</div>
@@ -381,6 +343,10 @@ export default function App() {
               <div className='card'>
                 <div className='card-title'>Current move</div>
                 <div className='current-detail'>
+                  <div className='current-meta' style={{ marginBottom: 4 }}>
+                    {(currentPly - 1) % 2 === 0 ? whiteName : blackName}
+                    {' '}({(currentPly - 1) % 2 === 0 ? 'White' : 'Black'})
+                  </div>
                   <div
                     className='current-class'
                     style={{ color: colorFor(currentAnalysis.classification) }}
